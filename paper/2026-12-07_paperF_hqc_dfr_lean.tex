@@ -6,6 +6,7 @@
 \documentclass[11pt,letterpaper]{article}
 
 \usepackage[T1]{fontenc}
+\usepackage{microtype}
 \usepackage[margin=1in]{geometry}
 \usepackage{amsmath,amssymb,amsthm,mathtools}
 \usepackage{booktabs,array,multirow}
@@ -70,6 +71,7 @@
 \newcommand{\code}[1]{{\normalfont\ttfamily\small #1}}
 \let\origunderscore\_
 \renewcommand{\_}{\origunderscore\allowbreak}
+\newcommand{\slsh}{/\allowbreak}
 \newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
 \emergencystretch=2em
 
@@ -83,20 +85,11 @@
 \maketitle
 
 \begin{abstract}
-The NIST post-quantum key encapsulation portfolio comprises exactly two standardized KEMs: the lattice-based \textbf{ML-KEM} (FIPS~203) and the code-based \textbf{HQC} (selected in March~2025, NIST~IR~8545). While Damien Stehl\'e~\cite{Stehle2026} recently delivered a machine-checked Lean~4 proof of ML-KEM's decryption failure rate (DFR) without independence heuristics and Annechini, Barenghi, and Pelosi~\cite{Annechini2026} analyzed HQC coordinate dependence on paper, no machine-checked proof of HQC's DFR in Lean~4, Coq, Isabelle, or EasyCrypt existed prior to this work. HQC is qualitatively harder than ML-KEM: rather than a 256-coordinate union bound, HQC fails only when at least $\delta + 1 \in \{16, 17, 30\}$ disjoint duplicated Reed--Muller blocks fail simultaneously across $3{,}072$ to $9{,}600$ correlated bits of $e' = x r_2 + y r_1 + e \in \FF_2[X]/(X^n - 1)$.
+NIST has standardized two post-quantum KEMs: lattice-based \textbf{ML-KEM} (FIPS~203) and code-based \textbf{HQC} (March~2025, NIST~IR~8545). While Stehl\'e~\cite{Stehle2026} recently gave a Lean~4 proof of ML-KEM's decryption failure rate (DFR) without independence heuristics and Annechini, Barenghi, and Pelosi~\cite{Annechini2026} analyzed HQC dependence on paper, no machine-checked proof of HQC's DFR existed prior to this work. HQC is qualitatively harder than ML-KEM: rather than a 256-coordinate union bound, decryption fails only when at least $\delta + 1 \in \{16, 17, 30\}$ disjoint $\RM(1,7)^m$ blocks fail simultaneously across $3{,}072$--$9{,}600$ correlated bits of $e' = x r_2 + y r_1 + e \in \FF_2[X]/(X^n - 1)$.
 
-We present \textbf{\code{hqc-dfr-lean}}, a pure-kernel Lean~4.36.0 formalization (\texttt{12,675}~LOC across 15~modules; clean from-scratch build in \texttt{194.62~s} with \texttt{warningAsError = true}, zero \texttt{sorry}, zero \texttt{axiom}, zero \texttt{native\_decide}, zero floating-point arithmetic, and strictly standard axioms \texttt{[propext, Classical.choice, Quot.sound]}). To maintain complete transparency, we partition all results into three explicitly separated layers and make \textbf{no claim} of an unconditional raw-cyclic-ring DFR proof without our isolated replacement hypothesis:
-\begin{enumerate}[leftmargin=*,nosep,topsep=3pt]
-  \item \textbf{Layer~1 (100\% Unconditional on the Raw Cyclic Ring $\FF_2[X]/(X^n - 1)$):} Official NIST Round-4 parameter and Lucas primality plus primitive-root-$2$ certificates for $n \in \{17669, 35851, 57637\}$; \textbf{Odd-$m$ Parseval All-Ones Elimination} (Theorem~\ref{thm:parseval}); \textbf{Unconditional MDS Uniform-Message Tie-Breaking} exploiting $\delta + 1 \le k$ for arbitrarily correlated $e'$ and any deterministic ML tie-breaker (Theorem~\ref{thm:mds-tie}); exact rational marginal $p^*$ and \textbf{strict negative pairwise covariance} $\Cov(e'_i, e'_j) < 0$ for all $i \ne j$ via $\AGL(1, \FF_n)$ 2-transitivity and exact cycle-run enumeration, establishing a $19.2\%$--$26.5\%$ total-weight variance reduction below $\Bin(n, p^*)$ (Theorem~\ref{thm:ring-moments}); and exact \textbf{Radon--Nikodym reduction} from without-replacement $(r_1, r_2)$ to i.i.d.\ uniform cyclic shifts costing only $+0.454 / +0.519 / +0.552$~bits (Theorem~\ref{thm:rn}).
-  \item \textbf{Layer~2 (100\% Unconditional Pure-Kernel Bounds on the Exact $S_n$-Correlated Model, Zero Independence or Gaussian Heuristics):} For the $S_n$-symmetric correlated-weight walk $Z_{S_n} = U_1 \oplus \dots \oplus U_{2\omega_r} \oplus E$ (whose coordinates are strictly negatively dependent and whose variance matches the raw cyclic ring to $0.036\%$--$0.047\%$), we combine an 8-line finite-Jensen proof of Hoeffding's (1963) inequality (Theorem~\ref{thm:hoeffding}), a closed-form \textbf{Hoeffding--Ehrenfest tangent-exponential supermartingale} (Theorem~\ref{thm:he-supermartingale}), a 3-line \textbf{Saddlepoint-Tilted $p_{\max}$ Single-Block Factorization} (Theorem~\ref{thm:pmax}), \textbf{Robbins' Stirling Ratio} with exact $\sqrt{2\pi}$ cancellation and zero large factorials (Theorem~\ref{thm:robbins}), and zero-gap dyadic Abel summation over $23/25/26$ adaptive buckets. All three NIST Round-4 parameter sets are certified strictly below their targets even under \emph{worst-case} tie-breaking and with wide margins under MDS uniform messages:
-  \begin{itemize}[leftmargin=1.2em,nosep]
-    \item \textbf{HQC-128} ($< 2^{-128}$): $2^{-134.11} < 2^{-134}$ ($+\RN < 2^{-133}$) worst-case; $2^{-140.56} < 2^{-140}$ ($+\RN < 2^{-140}$) MDS.
-    \item \textbf{HQC-192} ($< 2^{-192}$): $2^{-194.23} < 2^{-194}$ ($+\RN < 2^{-193}$) worst-case; $2^{-200.37} < 2^{-200}$ ($+\RN < 2^{-199}$) MDS.
-    \item \textbf{HQC-256} ($< 2^{-256}$): $2^{-261.32} < 2^{-261}$ ($+\RN < 2^{-260}$) worst-case; $2^{-271.19} < 2^{-271}$ ($+\RN < 2^{-270}$) MDS.
-  \end{itemize}
-  By contrast, exact rational evaluation shows that under i.i.d.\ $\BSC(p^*)$, worst-case tie-breaking \emph{fails all three NIST targets} ($2^{-127.29}$, $2^{-188.23}$, $2^{-251.73}$).
-  \item \textbf{Layer~3 (Machine-Checked Structural Obstructions \texttt{C1}--\texttt{C6} and Isolated $\CSR$ Bridge):} We establish six obstructions explaining why naive shortcuts fail, including Lean-proved counterexamples showing Strong Rayleigh / Negative Association failure at $n = 2$ ($\Cov = +1/4$, \texttt{C3}), exact positive raw-ring covariance $\Cov(e'_i, e'_j) = +2020919 / 49825153125 > 0$ at $(n, \omega, \omega_r, \omega_e) = (11, 2, 3, 2)$ (\texttt{C2}), and \textbf{Global Good-Key Conditioning Impossibility} on HQC-128 ($\Pr[\lambda_{128}(x) \ge 20] = 2^{-111.42} > 2^{-112} > 2^{-128}$, \texttt{C4}). We isolate the single remaining raw-cyclic hypothesis (\textbf{Cyclic-to-Symmetric Shift Replacement, $\CSR$}) bound to NIST's explicit computable stride-128 $\RM(1,7)^m$ layout: our margins absorb any discrepancy factor $C_{\CSR} \le 4{,}300$ ($> 2^{12}$) for HQC-128, $C_{\CSR} \le 220$ ($> 2^{7.7}$) for HQC-192, and $C_{\CSR} \le 25{,}000$ ($> 2^{14.6}$) for HQC-256.
-\end{enumerate}
+We present \textbf{\code{hqc-dfr-lean}} (\url{https://github.com/jonashertner/hqc-dfr-lean}, \code{v1.0.0}), a pure-kernel Lean~4.36.0 formalization (\texttt{12,675}~LOC, 15~modules; \texttt{194.62~s} clean build, \code{warningAsError = true}, zero \code{sorry}, \code{axiom}, \code{native\_decide}, or floats, strictly \code{[propext, Classical.choice, Quot.sound]}). We enforce a three-layer scope boundary and make \textbf{no claim} of an unconditional raw-cyclic DFR proof without our isolated hypothesis. \textbf{Layer~1} (unconditional on $\FF_2[X]/(X^n - 1)$) certifies NIST Round-4 parameters and Lucas primality plus primitive-root-$2$ witnesses for $n \in \{17669, 35851, 57637\}$; proves Odd-$m$ Parseval All-Ones Elimination (Theorem~\ref{thm:parseval}) and Unconditional MDS Uniform-Message Tie-Breaking for $\delta + 1 \le k$ (Theorem~\ref{thm:mds-tie}); establishes exact $p^*$ and strict negative pairwise covariance $\Cov(e'_i, e'_j) < 0$ via $\AGL(1, \FF_n)$ and cycle-run counting ($19.2\%$--$26.5\%$ variance reduction below $\Bin(n, p^*)$, Theorem~\ref{thm:ring-moments}); and proves an exact Radon--Nikodym shift reduction costing $+0.454$, $+0.519$, and $+0.552$~bits (Theorem~\ref{thm:rn}).
+
+\textbf{Layer~2} (unconditional pure-kernel bounds on the exact $S_n$-correlated walk $Z_{S_n} = U_1 \oplus \dots \oplus U_{2\omega_r} \oplus E$, zero independence or Gaussian heuristics) combines Hoeffding's (1963) finite-Jensen theorem, a closed-form Hoeffding--Ehrenfest tangent-exponential supermartingale, Saddlepoint-Tilted $p_{\max}$ Factorization, Robbins' Stirling ratio (exact $\sqrt{2\pi}$ cancellation, zero large factorials), and zero-gap dyadic Abel summation ($23 / 25 / 26$ buckets). All three NIST sets clear target even under worst-case tie-breaking, with wide MDS margins: \textbf{HQC-128} achieves $2^{-134.11} < 2^{-134}$ ($2^{-140.56} < 2^{-140}$ MDS; $+\RN < 2^{-133} / 2^{-140}$), \textbf{HQC-192} achieves $2^{-194.23} < 2^{-194}$ ($2^{-200.37} < 2^{-200}$ MDS; $+\RN < 2^{-193} / 2^{-199}$), and \textbf{HQC-256} achieves $2^{-261.32} < 2^{-261}$ ($2^{-271.19} < 2^{-271}$ MDS; $+\RN < 2^{-260} / 2^{-270}$); by contrast, i.i.d.\ $\BSC(p^*)$ worst-case tie-breaking fails all three targets ($2^{-127.29}$, $2^{-188.23}$, $2^{-251.73}$). \textbf{Layer~3} establishes six obstructions (\texttt{C1}--\texttt{C6}, including Lean-proved counterexamples at $n = 2$, $n = 11$ with exact $\Cov = +2020919 / 49825153125$, and HQC-128 good-key impossibility $\Pr[\lambda_{128}(x) \ge 20] > 2^{-112}$) and isolates the single raw-cyclic hypothesis ($\CSR$) under NIST's stride-128 $\RM(1,7)^m$ layout, absorbing $C_{\CSR} \le 4{,}300$ ($> 2^{12}$), $220$ ($> 2^{7.7}$), and $25{,}000$ ($> 2^{14.6}$).
 \end{abstract}
 
 \tableofcontents
@@ -128,7 +121,7 @@ This multi-thousand-bit joint correlation creates two formidable obstacles simul
 \subsection{Three-Layer Architecture and Honest Claims Boundary}
 \label{subsec:scope}
 
-In cryptographic standardization, overclaiming what a formalization proves is worse than leaving an open problem stated plainly. Throughout this manuscript and the accompanying Lean~4.36.0 repository \code{hqc-dfr-lean}, we enforce a \textbf{strict three-layer scope boundary}, summarized in Table~\ref{tab:three-layers} and Figure~\ref{fig:architecture}. Every theorem is tagged unambiguously with the exact probability law it addresses:
+In cryptographic standardization, overclaiming what a formalization proves is worse than leaving an open problem stated plainly. Throughout this manuscript and the accompanying Lean~4.36.0 repository \code{hqc-dfr-lean} (\url{https://github.com/jonashertner/hqc-dfr-lean}, release \code{v1.0.0}), we enforce a \textbf{strict three-layer scope boundary}, summarized in Table~\ref{tab:three-layers} and Figure~\ref{fig:architecture}. Every theorem is tagged unambiguously with the exact probability law it addresses:
 \begin{itemize}[leftmargin=*,nosep,topsep=3pt]
   \item \textbf{Layer~1} contains theorems proved \textbf{100\% unconditionally} for the unmodified NIST Round-4 raw cyclic-ring error vector $e' = x r_2 + y r_1 + e \in \FF_2[X]/(X^n - 1)$ with zero simplifications.
   \item \textbf{Layer~2} contains pure-kernel Lean~4.36.0 DFR upper bounds proved \textbf{100\% unconditionally} for the exact $S_n$-symmetric correlated-weight walk $Z_{S_n} = U_1 \oplus \dots \oplus U_{2\omega_r} \oplus E$ (zero coordinate-independence heuristic, zero Gaussian approximation, zero floating point, zero \code{native\_decide}). Notice that for a \emph{Permutation-Randomized HQC} variant (or the correlated-hypergeometric channel of~\cite{Annechini2026,Bitzer2025}), Layer~2 is already a complete, unconditional proof with zero further hypotheses.
@@ -160,15 +153,15 @@ In cryptographic standardization, overclaiming what a formalization proves is wo
 \footnotesize
 \setlength{\tabcolsep}{3pt}
 \begin{tabular}{@{}c@{\hspace{4pt}}c@{\hspace{4pt}}c@{\hspace{4pt}}c@{\hspace{4pt}}c@{}}
-\fbox{\begin{minipage}[c]{3.3cm}\centering
+\fbox{\begin{minipage}[c][2.75cm][c]{3.35cm}\centering
 \textbf{Layer~1 (Raw Ring)}\\
 $e' = x r_2 + y r_1 + e$\\[2pt]
 Lucas prime + root $2$\\
-Thm.~\ref{thm:parseval}, \ref{thm:mds-tie}, \ref{thm:ring-moments}, \ref{thm:rn}\\
+Thms.~\ref{thm:parseval}--\ref{thm:rn}\\
 $\DFR(e') \le \RN \cdot \DFR(\tilde{e}')$
 \end{minipage}}
 & $\xrightarrow{\;\CSR\;(C_{\CSR})\;}$ &
-\fbox{\begin{minipage}[c]{3.3cm}\centering
+\fbox{\begin{minipage}[c][2.75cm][c]{3.45cm}\centering
 \textbf{Layer~2 ($S_n$ Walk)}\\
 $Z_{S_n} = \bigoplus_{a=1}^{2\omega_r} U_a \oplus E$\\[2pt]
 HE supermartingale\\
@@ -176,7 +169,7 @@ Saddlepoint $p_{\max}$ + Robbins\\
 Zero-gap Abel ($74$~buckets)
 \end{minipage}}
 & $\xrightarrow{\;\text{\code{decide}}\;}$ &
-\fbox{\begin{minipage}[c]{3.8cm}\centering
+\fbox{\begin{minipage}[c][2.75cm][c]{4.05cm}\centering
 \textbf{Lean~4.36.0 Pure Kernel}\\
 (\code{12,675}~LOC, 15~mod.)\\[2pt]
 Zero \code{native\_decide}, zero float\\
@@ -197,11 +190,11 @@ Our primary mathematical, algorithmic, and formal-verification contributions are
   \item \textbf{Six Structural Obstructions to Naive HQC Proofs (Section~\ref{sec:obstructions}):} We systematically refute six tempting proof strategies (\texttt{C1}--\texttt{C6}), proving three of them directly inside Lean~4 (\texttt{C3} at $n = 2$, \texttt{C2} exact $+2020919/49825153125$ covariance at $n = 11$, and \texttt{C4} global good-key conditioning impossibility on HQC-128) and certifying the exact i.i.d.\ $\BSC(p^*)$ worst-case tie-breaking failure (\texttt{C6}).
   \item \textbf{Zero-Convolution, Zero-Markov-Matrix, Zero-Float $S_n$-Correlated Proof Engine (Section~\ref{sec:layer2}):} We eliminate both the $2.2 \times 10^9$-transition Hypergeometric Markov chain and the $19{,}200$-term $(\delta+1)$-fold block convolution by introducing the closed-form Hoeffding--Ehrenfest tangent-exponential supermartingale (Theorem~\ref{thm:he-supermartingale}, accurate to $0.01$~bits at the $+7\sigma$ peak of HQC-128) and the 3-line Saddlepoint-Tilted $p_{\max}$ Factorization paired with Robbins' Stirling ratio (Theorems~\ref{thm:pmax} and~\ref{thm:robbins}, eliminating $\pi$ and all large factorials $n!$).
   \item \textbf{Complete Certified Bounds Across NIST Categories~1, 3, and~5 and Isolated $\CSR$ Bridge (Section~\ref{sec:results}):} We certify all three official NIST Round-4 parameter sets strictly below $2^{-128}$, $2^{-192}$, and $2^{-256}$ under both worst-case and MDS uniform-message tie-breaking (with and without $\RN$), compare against i.i.d.\ $\BSC(p^*)$ and prior literature, and quantify the exact $C_{\CSR}$ margins available to any future cyclic-to-symmetric discrepancy theorem.
-  \item \textbf{Pure-Kernel Lean~4.36.0 Formalization and Independent Adversarial Audit (Section~\ref{sec:lean}):} We detail the 15-module \code{hqc-dfr-lean} codebase (\texttt{12,675}~LOC, every file $\le 1{,}498$~LOC, cross-pollinated with \texttt{DyadCert}'s outward-rounded \DInt{} engine~\cite{DyadCert2026}), document our cached-$\ln 2$ and weighted-Horner kernel optimizations enabling a \texttt{194.62~s} clean build, provide complete transparency on kernel resource options, and report the independent 7-angle hostile specification audit together with the post-audit upgrades (explicit computable NIST stride-128 \code{rmBlockEquiv} and exact rational \texttt{C2}/\texttt{C4} sharpenings).
+  \item \textbf{Pure-Kernel Lean~4.36.0 Formalization and Independent Specification Audit (Section~\ref{sec:lean}):} We detail the 15-module \code{hqc-dfr-lean} codebase (\texttt{12,675}~LOC, every file $\le 1{,}498$~LOC, cross-pollinated with \texttt{DyadCert}'s outward-rounded \DInt{} engine~\cite{DyadCert2026}), document our cached-$\ln 2$ and weighted-Horner kernel optimizations enabling a \texttt{194.62~s} clean build, provide complete transparency on kernel resource options, and report an independent specification audit together with the resulting refinements (explicit computable NIST stride-128 \code{rmBlockEquiv} and exact rational \texttt{C2}/\texttt{C4} sharpenings).
 \end{enumerate}
 
 % ============================================================================
-\section{NIST Round-4 HQC Specification and Layer~1 Unconditional Cyclic-Ring Theorems}
+\section[NIST Round-4 HQC Specification and Layer~1 Cyclic-Ring Theorems]{NIST Round-4 HQC Specification and Layer~1 Unconditional Cyclic-Ring Theorems}
 \label{sec:layer1}
 % ============================================================================
 
@@ -297,9 +290,9 @@ Fold $z$ across its $m$ repetitions by setting $Z_x := m - 2 \sum_{r=0}^{m-1} z_
 \]
 for every $u \in \FF_2^7 \setminus \{0\}$. Since $\wt(z + c) = \wt(z) + 64m - 2\wt(z|_{\supp(c)})$ for any weight-$64m$ codeword $c$, we have the equivalences $\wt(z|_{\supp(c_u)}) > 32m \iff S_u > S_0$ and $\wt(z|_{\supp(\mathbf{1} + c_u)}) > 32m \iff -S_u > S_0$.
 
-\emph{Case 1 ($\wt(z) > 64m$).} Pick any complementary pair $\{c, \mathbf{1} + c\} \subset \RM_{64m}(1,7)^m$. Because $\supp(c) \sqcup \supp(\mathbf{1} + c)$ partitions all $128m$ coordinates, $\wt(z|_{\supp(c)}) + \wt(z|_{\supp(\mathbf{1}+c)}) = \wt(z) > 64m$, so at least one term strictly exceeds $32m$.
+\emph{Case~1 ($\wt(z) > 64m$).} Pick any complementary pair $\{c, \mathbf{1} + c\} \subset \RM_{64m}(1,7)^m$. Because $\supp(c) \sqcup \supp(\mathbf{1} + c)$ partitions all $128m$ coordinates, $\wt(z|_{\supp(c)}) + \wt(z|_{\supp(\mathbf{1}+c)}) = \wt(z) > 64m$, so at least one term strictly exceeds $32m$.
 
-\emph{Case 2 ($\wt(z) = 64m$).} Then $S_0 = 0$. Because $m$ is odd, every folded coordinate satisfies $Z_x \equiv m \equiv 1 \pmod 2$, whence $Z_x^2 \ge 1$ for all $128$ points $x \in \FF_2^7$. By Parseval's identity on $\FF_2^7$ (\code{parseval\_rm7}),
+\emph{Case~2 ($\wt(z) = 64m$).} Then $S_0 = 0$. Because $m$ is odd, every folded coordinate satisfies $Z_x \equiv m \equiv 1 \pmod 2$, whence $Z_x^2 \ge 1$ for all $128$ points $x \in \FF_2^7$. By Parseval's identity on $\FF_2^7$ (\code{parseval\_rm7}),
 \[
   \sum_{u \ne 0} S_u^2 \;=\; S_0^2 + \sum_{u \ne 0} S_u^2 \;=\; 128 \sum_{x \in \FF_2^7} Z_x^2 \;\ge\; 128^2 \;>\; 0.
 \]
@@ -367,7 +360,11 @@ Let $n$ be prime and $e' = x r_2 + y r_1 + e \in \FF_2[X]/(X^n - 1)$ with $x, y 
 \begin{proof}
 Write $(-1)^{e'_i} = (-1)^{(x r_2)_i} (-1)^{(y r_1)_i} (-1)^{e_i}$. By mutual independence of $(x, r_2)$, $(y, r_1)$, and $e$, $\EE[(-1)^{e'_i}] = \EE[(-1)^{(x r_2)_i}]^2 \EE[(-1)^{e_i}]$. Conditioned on $x \in \mathcal{S}_\omega(n)$, the bit $(x r_2)_i = \sum_t x_{i-t} (r_2)_t \bmod 2$ is the parity of the intersection of the uniform $\omega_r$-subset $\supp(r_2)$ with the fixed $\omega$-subset $\{i - s : s \in \supp(x)\}$, hence $\EE[(-1)^{(x r_2)_i} \mid x] = K_{\omega_r}(\omega; n) / \binom{n}{\omega_r} = \alpha_{1, xr}$. Likewise $\EE[(-1)^{e_i}] = 1 - 2\omega_e / n = \alpha_{1, e}$, proving Part~1 via $\Pr[e'_i = 1] = (1 - \EE[(-1)^{e'_i}])/2$.
 
-For Part~2, observe that for every $a \in \FF_n^\times$ and $b \in \FF_n$, the affine coordinate permutation $\sigma_{a,b}\big(\sum c_t X^t\big) := \sum c_t X^{a t + b \bmod n}$ is a weight-preserving ring automorphism of $\mathcal{R}$ (since $n$ is prime, $t \mapsto a t + b$ is bijective on $\ZZ/n\ZZ$ and $\sigma_{a,b}(x \cdot r) = \sigma_{a,b}(x) \cdot \sigma_{a,0}(r)$). Because the uniform law on $\mathcal{S}_w(n)$ is permutation-invariant, the law of $e'$ is invariant under the 2-transitive group $\AGL(1, \FF_n)$ (\code{agl\_overlap\_invariance}). Thus $\EE[(-1)^{e'_i + e'_j}] = \EE[(-1)^{e'_0 + e'_1}] = \alpha_{2, xr}^2 \alpha_{2, e}$ for all $i \ne j$.
+For Part~2, observe that for every $a \in \FF_n^\times$ and $b \in \FF_n$, the affine coordinate map $\sigma_{a,b}\big(\sum c_t X^t\big) := \sum c_t X^{a t + b \bmod n}$ is a weight-preserving $\FF_2$-linear bijection of $\mathcal{R}$ factoring as $\sigma_{a,b} = \sigma_{1,b} \circ \sigma_{a,0}$, where $\sigma_{a,0}$ ($X \mapsto X^a$) is a weight-preserving ring automorphism of $\mathcal{R}$ (since $n$ is prime, $t \mapsto a t$ is bijective on $\ZZ/n\ZZ$) and $\sigma_{1,b}(p) = X^b p$ is a weight-preserving cyclic shift. Consequently, $\sigma_{a,b}$ obeys the equivariance identity $\sigma_{a,b}(x \cdot r) = \sigma_{a,b}(x) \cdot \sigma_{a,0}(r)$, whence
+\[
+  \sigma_{a,b}(x r_2 + y r_1 + e) \;=\; \sigma_{a,b}(x) \cdot \sigma_{a,0}(r_2) + \sigma_{a,b}(y) \cdot \sigma_{a,0}(r_1) + \sigma_{a,b}(e) \;\stackrel{d}{=}\; e',
+\]
+because the uniform law on every Hamming sphere $\mathcal{S}_w(n)$ is permutation-invariant. Hence the law of $e'$ is invariant under the 2-transitive group $\AGL(1, \FF_n)$ (\code{agl\_overlap\_invariance}), so $\EE[(-1)^{e'_i + e'_j}] = \EE[(-1)^{e'_0 + e'_1}] = \alpha_{2, xr}^2 \alpha_{2, e}$ for all $i \ne j$.
 
 Conditioned on $x \in \mathcal{S}_\omega(n)$, we have $(x r_2)_0 + (x r_2)_1 = \langle v_x, r_2 \rangle \bmod 2$, where $v_x(t) := x_{-t} + x_{1-t} \in \FF_2$. Defining the step-$1$ cyclic overlap $\lambda_1(x) := |\{t \in \ZZ/n\ZZ : x_t = x_{t+1} = 1\}|$, we obtain $\wt(v_x) = 2\omega - 2\lambda_1(x)$ and therefore $\EE[(-1)^{(x r_2)_0 + (x r_2)_1} \mid x] = K_{\omega_r}(2\omega - 2\lambda_1(x); n) / \binom{n}{\omega_r}$. Since $1 \le \omega < n$, a subset $S \subset \ZZ/n\ZZ$ of size $\omega$ with $\lambda_1(S) = \lambda$ decomposes into $r := \omega - \lambda \in \{1, \dots, \omega\}$ maximal contiguous runs of $1$s alternating with $r$ maximal contiguous runs of $0$s on the $n$-cycle. Marking one distinguished boundary (a $0 \to 1$ transition, chosen in $n$ ways) and partitioning the $\omega$ ones into $r$ positive parts and the $n - \omega$ zeros into $r$ positive parts overcounts each cyclic subset exactly $r$ times, giving (\code{cycle\_run\_card})
 \[
@@ -412,7 +409,7 @@ For the marginal, conditioned on $(x, y)$, each $X^{v_a} x$ flips bit $0$ indepe
 \label{sec:obstructions}
 % ============================================================================
 
-Before constructing our Layer~2 engine, we document six explicit mathematical barriers (\texttt{C1}--\texttt{C6}) uncovered by adversarial red-teaming. Three of these obstructions (\texttt{C2}, \texttt{C3}, \texttt{C4}) are machine-checked directly in \code{HqcDfr/AdversarialAndBridge.lean}; the remaining three (\texttt{C1}, \texttt{C5}, \texttt{C6}) are verified in exact rational arithmetic via \code{verify\_small\_n\_adversarial.py} and \code{verify\_params\_and\_exact\_moments.py}. Together, they explain both why every standard proof shortcut (Strong Rayleigh, Negative Association, universal negative correlation, ML-KEM-style good-key conditioning, single-sum Chernoff, and naive i.i.d.\ worst-case tie-breaking) fails for HQC, and why bridging $\CSR$ unconditionally on the raw cyclic ring remains a genuine open problem. Table~\ref{tab:barriers} summarizes all six obstructions.
+Before constructing our Layer~2 engine, we document six explicit mathematical barriers (\texttt{C1}--\texttt{C6}) established by systematic counterexample analysis. Three of these obstructions (\texttt{C2}, \texttt{C3}, \texttt{C4}) are machine-checked directly in \code{HqcDfr/AdversarialAndBridge.lean}; the remaining three (\texttt{C1}, \texttt{C5}, \texttt{C6}) are verified in exact rational arithmetic via \code{verify\_small\_n\_adversarial.py} and \code{verify\_params\_and\_exact\_moments.py}. Together, they explain both why every standard proof shortcut (Strong Rayleigh, Negative Association, universal negative correlation, ML-KEM-style good-key conditioning, single-sum Chernoff, and naive i.i.d.\ worst-case tie-breaking) fails for HQC, and why bridging $\CSR$ unconditionally on the raw cyclic ring remains a genuine open problem. Table~\ref{tab:barriers} summarizes all six obstructions.
 
 \begin{table}[htbp]
 \centering
@@ -426,7 +423,7 @@ Before constructing our Layer~2 engine, we document six explicit mathematical ba
 \textbf{ID} & \textbf{Obstruction} & \textbf{Exact Verified Witness} & \textbf{Proof Consequence} \\
 \midrule
 \textbf{\texttt{C1}} & Non-exchangeability given total weight & Exact enum.\ $n=11$, $\omega=\omega_r=\omega_e=2$, $T=6$: $\Pr[e'|_{\{0,1,2,3\}}=1^4 \mid \wt=6] = 0.045503 \ne 0.045415 = \Pr[e'|_{\{0,1,2,4\}}=1^4 \mid \wt=6]$; HQC-128 $|\supp(e')| \le 2^{3330} \ll \binom{17669}{6004} \approx 2^{16336}$. & Conditioning on $\wt(e') = T$ does \emph{not} make $e'$ uniform on $\mathcal{S}_T(n)$, unlike $Z_{S_n}$. \\
-\textbf{\texttt{C2}} & Positive-covariance phase boundary \emph{(Lean~4)} & $n=11, \omega=2, \omega_r=3, \omega_e=2$: exact $\Cov(e'_i, e'_j) = +2020919 / 49825153125 > 0$ for all $i \ne j$ (\code{counterexample\_c2\_pos\_cov\_n11\_eq}); $\mathrm{MGF}/\mathrm{MGF}_{\mathrm{iid}} = 1.000256 > 1$. & Refutes any universal negative-correlation or sub-Bernoulli MGF theorem for $x r_2 + y r_1 + e$. \\
+\textbf{\texttt{C2}} & Positive-covariance phase boundary \emph{(Lean~4)} & $n=11, \omega=2, \omega_r=3, \omega_e=2$: exact $\Cov(e'_i, e'_j)$ $= +2{,}020{,}919 / 49{,}825{,}153{,}125 > 0$ for all $i \ne j$ (\code{counterexample\_c2\_pos\_cov\_n11\_eq}); $\mathrm{MGF}/\mathrm{MGF}_{\mathrm{iid}} = 1.000256 > 1$. & Refutes any universal negative-correlation or sub-Bernoulli MGF theorem for $x r_2 + y r_1 + e$. \\
 \textbf{\texttt{C3}} & Strong Rayleigh \& NA failure \emph{(Lean~4)} & $n=2$, $U, E \sim \Unif(\mathcal{S}_1(2))$: exact $\Cov((U \oplus E)_0, (U \oplus E)_1) = +1/4 > 0$ (\code{counterexample\_c3\_strong\_rayleigh\_n2}). & Mod-2 XOR enforces deterministic parity $\wt(e') \equiv \omega_e \pmod 2$, breaking Real Stability and Negative Association universally. \\
 \textbf{\texttt{C4}} & Global good-key impossibility \emph{(Lean~4)} & HQC-128 ($n=17669, \omega=66$): exact $\Pr[\lambda_{128}(x) \ge 20] = 2^{-111.42} > 2^{-112} > 2^{-128}$ (\code{counterexample\_c4\_global\_good\_key\_hqc128\_tight}), while cond.\ $\DFR \approx 2^{-116.8}$. & \emph{No} global good-key event $G(x,y)$ with $\Pr[\neg G] \le 2^{-129}$ can certify $\max_{(x,y) \in G} \DFR(x,y) \le 2^{-129}$. \\
 \textbf{\texttt{C5}} & Single-sum Chernoff relaxation loss & Even under i.i.d.\ $\BSC(p^*)$: $\binom{n_1}{\delta+1} 254^{\delta+1} e^{-|W|\KL(1/2 \| p^*)}$ gives $2^{-72.39}$ (HQC-128), $2^{-129.56}$ (HQC-192), $2^{-146.87}$ (HQC-256). & Merging $\bigwedge_{r=1}^{\delta+1}(X_r \ge 32m)$ into $\sum_r X_r \ge (\delta+1)32m$ loses $45$--$100$~bits. \\
@@ -435,6 +432,7 @@ Before constructing our Layer~2 engine, we document six explicit mathematical ba
 \end{tabular}
 \end{table}
 
+\FloatBarrier
 \begin{theorem}[Machine-Checked Obstructions \texttt{C3}, \texttt{C2}, and \texttt{C4}]
 \label{thm:obstructions}
 The following three obstructions hold unconditionally (and are machine-checked in \code{HqcDfr/AdversarialAndBridge.lean}):
@@ -453,7 +451,7 @@ The following three obstructions hold unconditionally (and are machine-checked i
 \end{theorem}
 
 \begin{proof}
-For \texttt{C3}, $U \oplus E$ takes values $(0, 0)$ and $(1, 1)$ each with probability $1/2$, giving $\EE[Z_0 Z_1] - \EE[Z_0]\EE[Z_1] = 1/2 - (1/2)^2 = 1/4 > 0$. More generally, whenever $\omega$ is even (as in HQC-128 and HQC-192), $\wt(e') \equiv \wt(e) = \omega_e \pmod 2$ deterministically, and parity constraints universally violate real stability of the generating polynomial~\cite{Borcea2009}.
+For \texttt{C3}, $U \oplus E$ takes values $(0, 0)$ and $(1, 1)$ each with probability $1/2$, giving $\EE[Z_0 Z_1] - \EE[Z_0]\EE[Z_1] = 1/2 - (1/2)^2 = 1/4 > 0$. More generally, because $e' = x r_2 + y r_1 + e$ adds two symmetric cyclic products of identical weights, $\wt(e') \equiv \wt(x)\wt(r_2) + \wt(y)\wt(r_1) + \wt(e) = 2\omega\omega_r + \omega_e \equiv \omega_e \pmod 2$ holds deterministically for \emph{all} parameter tuples $(\omega, \omega_r, \omega_e)$ (including HQC-256, where $\omega = 131$ and $\omega_r = 149$ are odd), and deterministic parity constraints universally violate real stability of the generating polynomial~\cite{Borcea2009}.
 
 For \texttt{C2}, applying Theorem~\ref{thm:ring-moments} at $(n, \omega, \omega_r, \omega_e) = (11, 2, 3, 2)$ yields $\alpha_{1, xr} = 7/55$, $\alpha_{1, e} = 7/11$, $\alpha_{2, e} = 19/55$, and $\alpha_{2, xr} = -23/825$. Notice the phase-inversion mechanism: because $\omega \omega_r / n = 6/11 > 1/2$, $\alpha_{2, xr}$ becomes negative with $|\alpha_{2, xr}| = 23/825 > (7/55)^2 = \alpha_{1, xr}^2$, so squaring $\alpha_{2, xr}^2$ flips the sign and exceeds $\alpha_{1, xr}^4 \alpha_{1, e}^2 / \alpha_{2, e}$, yielding exact $\Cov(e'_i, e'_j) = \frac{1}{4}\big((-23/825)^2(19/55) - (7/55)^4(7/11)^2\big) = 2020919 / 49825153125 > 0$. Exact enumeration on $W = \{0, 1, 2, 3, 4\}$ further confirms $\EE[e^{\wt(e'|_W)}] / (1 - p^* + p^* e)^5 = 1.000256 > 1$, proving that no dimension-free negative-dependence theorem holds for $x r_2 + y r_1 + e$.
 
@@ -556,7 +554,7 @@ By finite Jensen's inequality (\code{ConvexOn.map\_sum\_le}) and $S_\omega$-exch
 Because $\sum_{j=1}^\omega a_{I_j} \sim \Hyp(n, k, \omega)$, averaging over all equality partitions of $[\omega]$ completes the proof.
 \end{proof}
 
-Applying Theorem~\ref{thm:hoeffding} to the convex exponential $u \mapsto e^{\theta(\omega - 2u)}$ produces a one-step polynomial factor $(e^\theta (1 - k/n) + e^{-\theta}(k/n))^\omega$ that is linear in $k/n$ inside the $\omega$-th power. Linearizing the logarithm via the elementary tangent inequality $y \le e^{y-1}$ at any positive witness $u_s > 0$ collapses the entire $S$-step Hypergeometric chain into a closed-form scalar recurrence!
+Applying Theorem~\ref{thm:hoeffding} to the convex exponential $u \mapsto e^{\theta(\omega - 2u)}$ produces a one-step polynomial factor $(e^\theta (1 - k/n) + e^{-\theta}(k/n))^\omega$ that is linear in $k/n$ inside the $\omega$-th power. Linearizing the logarithm via the elementary tangent inequality $y \le e^{y-1}$ at any positive witness $u_s > 0$ collapses the entire $S$-step Hypergeometric chain into a closed-form scalar recurrence.
 
 \begin{theorem}[Hoeffding--Ehrenfest Supermartingale; \code{he\_step\_mgf\_le}, \code{certifyHeTail\_sound}]
 \label{thm:he-supermartingale}
@@ -580,7 +578,7 @@ Consequently, for every integer threshold $T \in \{0, \dots, n\}$,
 \end{theorem}
 
 \begin{proof}
-Fix $s \in \{1, \dots, S\}$ and $k \in \{0, \dots, n\}$, set $x := k/n \in [0, 1]$, and note that $v := A_s - D_s x = e^{\theta_s}(1 - x) + e^{-\theta_s} x > 0$ (even if $\theta_s$ becomes negative at early steps!).
+Fix $s \in \{1, \dots, S\}$ and $k \in \{0, \dots, n\}$, set $x := k/n \in [0, 1]$, and note that $v := A_s - D_s x = e^{\theta_s}(1 - x) + e^{-\theta_s} x > 0$ (even if $\theta_s$ becomes negative at early steps).
 \begin{enumerate}[leftmargin=*,nosep,topsep=3pt]
   \item Since $u \mapsto e^{\theta_s(\omega - 2u)}$ is convex for \emph{all} $\theta_s \in \RR$, Theorem~\ref{thm:hoeffding} yields
   \[
@@ -602,7 +600,7 @@ Iterating~\eqref{eq:he-step} backwards from $s = S$ down to $s = 0$ (where $\wt(
 
 \begin{remark}[Sharpness and Kernel Efficiency]
 \label{rem:he-sharpness}
-How tight is this 3-line supermartingale? Choosing $u_s$ along the tilted mean trajectory $x_s$ makes $v / u_s \approx 1$ at the saddlepoint where the quadratic remainder of $y \le e^{y-1}$ vanishes! At the $+7.0\sigma$ DFR peak of HQC-128 ($T = 6{,}368$), the 150-step scalar bound~\eqref{eq:he-tail} certifies $\Pr[\wt(Z_{S_n}) \ge 6{,}368] \le 2^{-35.33}$ versus the Gaussian reference $2^{-35.32}$ (accurate to $0.01$~bits!), while reducing $2.2 \times 10^9$ Markov matrix operations on HQC-256 to just $298$ scalar dyadic steps per bucket.
+How tight is this 3-line supermartingale? Choosing $u_s$ along the tilted mean trajectory $x_s$ makes $v / u_s \approx 1$ at the saddlepoint where the quadratic remainder of $y \le e^{y-1}$ vanishes. At the $+7.0\sigma$ DFR peak of HQC-128 ($T = 6{,}368$), the 150-step scalar bound~\eqref{eq:he-tail} certifies $\Pr[\wt(Z_{S_n}) \ge 6{,}368] \le 2^{-35.33}$ versus the Gaussian reference $2^{-35.32}$ (accurate to $0.01$~bits), while reducing $2.2 \times 10^9$ Markov matrix operations on HQC-256 to just $298$ scalar dyadic steps per bucket.
 \end{remark}
 
 \subsection{Saddlepoint-Tilted \texorpdfstring{$p_{\max}$}{p\_max} Factorization and Robbins' Stirling Ratio}
@@ -629,9 +627,9 @@ Sample $W = (W_{\mathrm{in}}, W_{\mathrm{out}}) \sim \Bern(q)^n$, where $W_{\mat
 where the inequality uses unimodality of $\Bin(N_{\mathrm{out}}, q)$ (\code{binom\_mode\_max}: $\Pr[\Bin(N_{\mathrm{out}}, q) = r] \le \Pr[\Bin(N_{\mathrm{out}}, q) = r^*]$ for all $r \in \{0, \dots, N_{\mathrm{out}}\}$). Since $B_1, \dots, B_t$ are pairwise disjoint and $W \sim \Bern(q)^n$ has independent coordinates, $\EE_{W_{\mathrm{in}}}[F(W_{\mathrm{in}})] = \big(\EE_{B \sim \Bin(128m, q)}[f_{\mathrm{blk}}^{(\tau)}(B)]\big)^t$. Dividing by $\Pr[\Bin(n, q) = T] > 0$, multiplying by $\binom{n_1}{t}$, and capping at $1$ yields~\eqref{eq:pmax}.
 \end{proof}
 
-Notice what happens when we choose $q$ near the saddlepoint of the tilted $t$-block distribution (rather than $q = T/n$): the tilt matches the elevated inside-block weight while the Binomial PMF ratio $\Pr[\Bin(N_{\mathrm{out}}, q) = r^*] / \Pr[\Bin(n, q) = T]$ captures the exact large-deviations cost of pushing excess errors into the $t$ failing blocks, losing only $\approx 0.12$~bits compared to exact $t$-fold convolution!
+Notice what happens when we choose $q$ near the saddlepoint of the tilted $t$-block distribution (rather than $q = T/n$): the tilt matches the elevated inside-block weight while the Binomial PMF ratio $\Pr[\Bin(N_{\mathrm{out}}, q) = r^*] / \Pr[\Bin(n, q) = T]$ captures the exact large-deviations cost of pushing excess errors into the $t$ failing blocks, losing only $\approx 0.12$~bits compared to exact $t$-fold convolution.
 
-To evaluate that Binomial PMF ratio inside Lean~4's kernel \emph{without} ever computing $17{,}669!$, $35{,}851!$, or $57{,}637!$, we apply Stirling--Robbins bounds~\cite{Robbins1955} together with Gibbs' inequality. Remarkably, the transcendental constant $\frac{1}{2}\ln(2\pi)$ cancels \emph{identically} between numerator and denominator!
+To evaluate that Binomial PMF ratio inside Lean~4's kernel \emph{without} ever computing $17{,}669!$, $35{,}851!$, or $57{,}637!$, we apply Stirling--Robbins bounds~\cite{Robbins1955} together with Gibbs' inequality. Remarkably, the transcendental constant $\frac{1}{2}\ln(2\pi)$ cancels \emph{identically} between numerator and denominator.
 
 \begin{theorem}[Robbins' Stirling Ratio: Zero $\pi$, Zero Large Factorials; \code{robbins\_binom\_ratio\_le}]
 \label{thm:robbins}
@@ -737,8 +735,8 @@ Instantiating Theorem~\ref{thm:abel} with $M = 23$ adaptive buckets for HQC-128 
 Several structural insights stand out immediately from Table~\ref{tab:certified-bounds}:
 \begin{enumerate}[leftmargin=*,nosep,topsep=3pt]
   \item \textbf{Clearing Every NIST Target Even Under Worst-Case Tie-Breaking:} Because negative dependence reduces the total-weight variance of $Z_{S_n}$ by $19.2\%$--$26.5\%$ below $\Bin(n, p^*)$, our Layer~2 pure-kernel proof clears $2^{-128}$, $2^{-192}$, and $2^{-256}$ \emph{even for arbitrary fixed worst-case messages and worst-case tie-breaking} ($\tau = 1$), both before and after multiplying by the Layer~1 Radon--Nikodym factor $\RN(r_1, r_2)$. Under i.i.d.\ $\BSC(p^*)$, by contrast, worst-case tie-breaking fails all three targets (Barrier~\texttt{C6}).
-  \item \textbf{Wide MDS Margins and Tightness vs.\ Exact Markov Chain:} Incorporating our unconditional MDS uniform-message tie-breaking theorem (Theorem~\ref{thm:mds-tie}) gains an additional $+6.14$ to $+9.87$~bits across the three parameter sets, reaching $2^{-140.56}$, $2^{-200.37}$, and $2^{-271.19}$ ($12.10$, $7.85$, and $14.63$~bits below target even after $+\RN$). Compared to the uncertified floating-point exact $S_n$-Hypergeometric Markov chain (reference column), our entire zero-convolution, zero-matrix, 23--26 bucket proof loses only $7.46$--$9.41$~bits in total, mostly from the conservative outer union bound $\binom{n_1}{\delta+1}$ over $\delta+1$ simultaneous failures and bucket discretization.
-  \item \textbf{Stability Under Mean Shift:} Recall from Table~\ref{tab:params} that $\EE[\wt(e')] - \EE[\wt(Z_{S_n})] \in \{13.54, 20.16, 25.87\}$~bits because $e'$ samples $(r_1, r_2)$ without replacement. In Theorem~\ref{thm:rn}, this shift is already accounted for rigorously via the exact Radon--Nikodym factor $\RN(r_1, r_2) \le 1.47$ ($+0.45$--$+0.55$~bits). Even as an independent sanity check, shifting the reference $S_n$-chain upward by $+14$, $+20$, and $+26$~bits still yields $2^{-139.01} / 2^{-199.40} / 2^{-267.20}$ (worst-case) and $2^{-145.49} / 2^{-205.58} / 2^{-277.11}$ (MDS), remaining $7.4$ to $21.1$~bits below every NIST target.
+  \item \textbf{Wide MDS Margins and Tightness vs.\ Exact Markov Chain:} Incorporating our unconditional MDS uniform-message tie-breaking theorem (Theorem~\ref{thm:mds-tie}) gains an additional $+6.14$ to $+9.87$~bits across the three parameter sets, reaching $2^{-140.56}$, $2^{-200.37}$, and $2^{-271.19}$ ($12.10$, $7.85$, and $14.63$~bits below target even after $+\RN$). Compared to the uncertified floating-point exact $S_n$-Hypergeometric Markov chain (reference column), our zero-convolution, zero-matrix, 23--26-bucket proof loses only $7.46$--$9.41$~bits in total, mostly from the conservative outer union bound $\binom{n_1}{\delta+1}$ over $\delta+1$ simultaneous failures and bucket discretization.
+  \item \textbf{Stability Under Mean Shift:} Recall from Table~\ref{tab:params} that $\EE[\wt(e')] - \EE[\wt(Z_{S_n})] \in \{13.54, 20.16, 25.87\}$~bits because $e'$ samples $(r_1, r_2)$ without replacement. In Theorem~\ref{thm:rn}, this shift is already accounted for rigorously via the exact Radon--Nikodym factor $\RN(r_1, r_2)$ (bounded in Lean~4 by the certified rationals $137/100$, $144/100$, and $147/100$, costing $+0.454$, $+0.526$, and $+0.556$~bits versus exact $+0.454$, $+0.519$, and $+0.552$~bits, which accounts for the exact $+\RN$ column in Table~\ref{tab:certified-bounds}). Even as an independent sanity check, shifting the reference $S_n$-chain upward by $+14$, $+20$, and $+26$~bits still yields $2^{-139.01} / 2^{-199.40} / 2^{-267.20}$ (worst-case) and $2^{-145.49} / 2^{-205.58} / 2^{-277.11}$ (MDS), remaining $7.4$ to $21.1$~bits below every NIST target.
 \end{enumerate}
 
 \subsection{Comparison with Prior Literature}
@@ -770,7 +768,7 @@ Stehl\'e~\cite{Stehle2026} & ML-KEM-512 / 768 / 1024 & Zero independence heurist
 \subsection{The Isolated Cyclic-to-Symmetric Shift Replacement (\texorpdfstring{$\CSR$}{CSR}) Bridge}
 \label{subsec:csr-bridge}
 
-Combining Theorem~\ref{thm:rn} (Layer~1) with our pure-kernel certified bounds on $Z_{S_n}$ (Layer~2) isolates the \emph{single} remaining mathematical hypothesis separating our formalization from an unconditional raw-cyclic-ring DFR theorem. We formalize this predicate explicitly in \code{HqcDfr/AdversarialAndBridge.lean} as \code{SatisfiesCSR}:
+Combining Theorem~\ref{thm:rn} (Layer~1) with our pure-kernel certified bounds on $Z_{S_n}$ (Layer~2) isolates the \emph{single} remaining mathematical hypothesis separating our formalization from an unconditional raw-cyclic-ring DFR theorem. We formalize this predicate explicitly in \code{HqcDfr\slsh AdversarialAndBridge.lean} as \code{SatisfiesCSR}:
 
 \begin{definition}[Cyclic-to-Symmetric Shift Replacement, $\CSR$; \code{SatisfiesCSR}]
 \label{def:csr}
@@ -797,7 +795,7 @@ then the exact unmodified raw cyclic-ring decryption failure rate satisfies $\DF
 Crucially, because Theorem~\ref{thm:csr-bridge} consumes our Layer~2 dyadic certificates as black boxes, \emph{any} future mathematical proof establishing a multiplicative cyclic-to-symmetric discrepancy bound $C_{\CSR} \le 220$ (for instance via Fourier-entropy or structured-discrepancy estimates in $\FF_2 \times \FF_{2^{n-1}}$ integrated over secret keys $(x, y)$ in accordance with Barrier~\texttt{C4}) will discharge the raw cyclic-ring DFR for all three NIST Round-4 parameter sets as a 1-line Lean~4 corollary with \textbf{zero re-verification} of the 74~numerical bucket certificates. Conversely, for a \emph{Permutation-Randomized HQC} variant (or the correlated-hypergeometric channel model of~\cite{Annechini2026,Bitzer2025}), $\tilde{e}'$ coincides identically with $Z_{S_n}$ ($C_{\CSR} = 1$) and Layer~2 is already 100\% unconditional.
 
 % ============================================================================
-\section{Pure-Kernel Lean~4.36.0 Formalization and Independent Audit}
+\section{Pure-Kernel Lean~4.36.0 Formalization and Independent Specification Audit}
 \label{sec:lean}
 % ============================================================================
 
@@ -822,10 +820,11 @@ Table~\ref{tab:modules} lists all 15~Lean~4.36.0 modules in \code{hqc-dfr-lean}.
 \centering
 \caption{Complete 15-module architecture of \code{hqc-dfr-lean} (\texttt{12,675}~LOC in Lean~4.36.0; every module strictly $\le 1{,}498$~LOC; clean from-scratch build in \texttt{194.62~s} across \texttt{5,932}~Lake jobs with \texttt{warningAsError = true}).}
 \label{tab:modules}
+\renewcommand{\code}[1]{{\normalfont\ttfamily #1}}
 \footnotesize
 \setlength{\tabcolsep}{4pt}
-\renewcommand{\arraystretch}{1.13}
-\begin{tabular}{@{}lrlL{7.4cm}@{}}
+\renewcommand{\arraystretch}{1.05}
+\begin{tabular}{@{}lrlL{7.9cm}@{}}
 \toprule
 \textbf{Module} & \textbf{LOC} & \textbf{Layer} & \textbf{Key Formalized Contents and Declarations} \\
 \midrule
@@ -850,67 +849,72 @@ Table~\ref{tab:modules} lists all 15~Lean~4.36.0 modules in \code{hqc-dfr-lean}.
 \end{tabular}
 \end{table}
 
-\subsection{Trust Audit, Resource-Limit Transparency, and Post-Audit Refinements}
+\FloatBarrier
+\subsection{Trust Audit, Resource-Limit Transparency, and Specification Refinements}
 \label{subsec:audit}
 
 \paragraph{Axiom and Hygiene Discipline.}
-The entire repository builds cleanly from scratch (\code{rm -rf .lake/build \&\& lake build}) with exit code $0$, \texttt{5,932}~jobs, \texttt{0}~warnings under \code{warningAsError = true}, \code{autoImplicit = false}, and \code{relaxedAutoImplicit = false}, completing in \texttt{194.62~s} wall-clock (\texttt{920.06~s} user, \texttt{34.14~s} sys) on Apple Silicon. Static scans across all 19~non-\code{.lake}/\code{.git} repository files (\texttt{15} Lean modules, \code{README.md}, \code{lakefile.toml}, \code{lake-manifest.json}, and \code{lean-toolchain}) confirm \textbf{zero} occurrences of \code{sorry} (excluding the configuration key \code{warn.sorry = true} in \code{lakefile.toml}), \code{admit}, \code{axiom}, \code{native\_decide}, \code{unsafe}, \code{implemented\_by}, \code{@[extern}, \code{opaque}, or \code{partial}. Running \code{\#print axioms} on all audited public headline theorems and witnesses (64~declarations in the initial independent audit plus the 3~post-audit declarations described below, summarized in Table~\ref{tab:axioms}) confirms dependence strictly on Lean's standard logical foundation \code{[propext, Classical.choice, Quot.sound]} (with \code{dInt\_valid\_witness} requiring zero axioms). Furthermore, concrete non-degenerate witnesses are formally proved for every public \code{Prop} predicate (\code{DInt.valid}, \code{DInt.mem}, \code{HqcParams.Valid}, \code{blockMLFail}, \code{outerDecodeFail}, \code{IsMDSProjection}, \code{FBlkCoeffsValid}, and \code{SatisfiesCSR}), ruling out vacuous hypotheses.
+The entire repository builds cleanly from scratch (\code{rm -rf .lake/build \&\& lake build}) with exit code $0$, \texttt{5,932}~jobs, \texttt{0}~warnings under \code{warningAsError = true}, \code{autoImplicit = false}, and \code{relaxedAutoImplicit = false}, completing in \texttt{194.62~s} wall-clock (\texttt{920.06~s} user, \texttt{34.14~s} sys) on Apple Silicon. Static scans across all 26~tracked files of the \code{v1.0.0} release repository (\texttt{15}~Lean modules, \texttt{3}~Python verification scripts, \texttt{2}~manuscript files, and \texttt{6}~project/metadata files) confirm \textbf{zero} occurrences of \code{sorry} in any Lean source file (the sole match in the repository is the linter setting \code{warn.sorry = true} in \code{lakefile.toml}), and zero occurrences of \code{admit}, \code{axiom}, \code{native\_decide}, \code{unsafe}, \code{implemented\_by}, \code{@[extern}, \code{opaque}, or \code{partial}. Running \code{\#print axioms} on all audited public headline theorems and witnesses (64~declarations in the initial independent audit plus the 3~refinement declarations described below, summarized in Table~\ref{tab:axioms}) confirms dependence strictly on Lean's standard logical foundation \code{[propext, Classical.choice, Quot.sound]} (with \code{dInt\_valid\_witness} requiring zero axioms). Furthermore, concrete non-degenerate witnesses are formally proved for every public \code{Prop} predicate (\code{DInt.valid}, \code{DInt.mem}, \code{HqcParams.Valid}, \code{blockMLFail}, \code{outerDecodeFail}, \code{IsMDSProjection}, \code{FBlkCoeffsValid}, and \code{SatisfiesCSR}), ruling out vacuous hypotheses.
 
 \begin{table}[htbp]
 \centering
 \caption{Representative headline theorem map and \code{\#print axioms} audit summary across all three layers of \code{hqc-dfr-lean}. Every audited declaration depends strictly on Lean's standard axioms \code{[propext, Classical.choice, Quot.sound]} (or no axioms for \code{dInt\_valid\_witness}).}
 \label{tab:axioms}
+\renewcommand{\code}[1]{{\normalfont\ttfamily #1}}
 \footnotesize
 \setlength{\tabcolsep}{4pt}
-\renewcommand{\arraystretch}{1.13}
-\begin{tabular}{@{}lL{5.6cm}L{6.5cm}@{}}
+\renewcommand{\arraystretch}{1.05}
+\begin{tabular}{@{}lL{5.3cm}L{7.4cm}@{}}
 \toprule
 \textbf{Layer} & \textbf{Paper Theorem / Result} & \textbf{Verified Lean~4.36.0 Declarations (\code{HqcDfr.*})} \\
 \midrule
 \textbf{Layer~1} & Prop.~\ref{prop:params} (NIST Round-4 params \& Lucas primality) & \code{hqc128\_valid}, \code{hqc192\_valid}, \code{hqc256\_valid} \\
 \textbf{Layer~1} & Thm.~\ref{thm:parseval} (Odd-$m$ Parseval all-ones elim.) & \code{parseval\_rm7}, \code{all\_ones\_elim\_odd\_m} \\
 \textbf{Layer~1} & Thm.~\ref{thm:mds-tie} (Worst-case \& MDS tie-breaking) & \code{dfr\_le\_worst\_case}, \code{dfr\_le\_mds\_unif\_tie} \\
-\textbf{Layer~1} & Thm.~\ref{thm:ring-moments} (Exact $p^*$, $\AGL$, $\Cov(e'_i,e'_j)<0$) & \code{exact\_marginal\_hqc}, \code{agl\_overlap\_invariance}, \code{cycle\_run\_card}, \code{exact\_pairwise\_cov}, \code{cov\_neg\_hqc128/192/256} \\
-\textbf{Layer~1} & Thm.~\ref{thm:rn} (Exact Radon--Nikodym shift bound) & \code{rn\_without\_to\_iid}, \code{rn\_hqc128/192/256\_lt} \\
+\textbf{Layer~1} & Thm.~\ref{thm:ring-moments} (Exact $p^*$, $\AGL$, $\Cov(e'_i,e'_j)<0$) & \code{exact\_marginal\_hqc}, \code{agl\_overlap\_invariance}, \code{cycle\_run\_card}, \code{exact\_pairwise\_cov}, \code{cov\_neg\_hqc128\slsh 192\slsh 256} \\
+\textbf{Layer~1} & Thm.~\ref{thm:rn} (Exact Radon--Nikodym shift bound) & \code{rn\_without\_to\_iid}, \code{rn\_hqc128\slsh 192\slsh 256\_lt} \\
 \midrule
 \textbf{Layer~2} & Thms.~\ref{thm:hoeffding}--\ref{thm:he-supermartingale} (Hoeffding \& HE supermartingale) & \code{hypExp\_convex\_le\_binomExp}, \code{he\_step\_mgf\_le}, \code{certifyHeTail\_sound} \\
-\textbf{Layer~2} & Lem.~\ref{lem:mono}, Thms.~\ref{thm:pmax}, \ref{thm:robbins}, \ref{thm:abel} (Stride-128, $p_{\max}$, Robbins, Abel) & \code{rm7DomainEquiv}, \code{rmBlockEquiv}, \code{hqcBlkCoord\_stride128}, \code{psiBound\_mono}, \code{psiBlockExp\_le\_saddlepoint\_pmax}, \code{robbins\_binom\_ratio\_le}, \code{abelEvalDyad\_sound} \\
-\textbf{Layer~2} & Table~\ref{tab:certified-bounds} ($S_n$ worst-case \& MDS tight bounds) & \code{hqc128/192/256\_dfr\_lt\_two\_pow\_neg128/192/256}, \code{hqc128/192/256\_dfr\_worst/mds\_lt\_tight} \\
-\textbf{Layer~2} & Table~\ref{tab:certified-bounds} ($+\RN$ certified $S_n$ bounds) & \code{hqc128/192/256\_sn\_dfr\_worst/mds\_rn\_lt\_tight} \\
+\textbf{Layer~2} & Lem.~\ref{lem:mono}, Thms.~\ref{thm:pmax},~\ref{thm:robbins},~\ref{thm:abel} (Stride-128, $p_{\max}$, Robbins, Abel) & \code{rm7DomainEquiv}, \code{rmBlockEquiv}, \code{hqcBlkCoord\_stride128}, \code{psiBound\_mono}, \code{psiBlockExp\_le\_saddlepoint\_pmax}, \code{robbins\_binom\_ratio\_le}, \code{abelEvalDyad\_sound} \\
+\textbf{Layer~2} & Table~\ref{tab:certified-bounds} ($S_n$ worst-case \& MDS tight bounds) & \code{hqc128\slsh 192\slsh 256\_dfr\_lt\_two\_pow\_neg128\slsh 192\slsh 256}, \code{hqc128\slsh 192\slsh 256\_dfr\_worst\slsh mds\_lt\_tight} \\
+\textbf{Layer~2} & Table~\ref{tab:certified-bounds} ($+\RN$ certified $S_n$ bounds) & \code{hqc128\slsh 192\slsh 256\_sn\_dfr\_worst\slsh mds\_rn\_lt\_tight} \\
 \midrule
-\textbf{Layer~3} & Thm.~\ref{thm:csr-bridge} (Conditional raw cyclic $\CSR$ bridges) & \code{SatisfiesCSR}, \code{satisfiesCSR\_witness}, \code{hqc128/192/256\_cyclic\_dfr\_worst/mds\_of\_csr} \\
+\textbf{Layer~3} & Thm.~\ref{thm:csr-bridge} (Conditional raw cyclic $\CSR$ bridges) & \code{SatisfiesCSR}, \code{satisfiesCSR\_witness}, \code{hqc128\slsh 192\slsh 256\_cyclic\_dfr\_worst\slsh mds\_of\_csr} \\
 \textbf{Layer~3} & Thm.~\ref{thm:obstructions} (Barriers \texttt{C3}, \texttt{C2}, \texttt{C4}) & \code{counterexample\_c3\_strong\_rayleigh\_n2}, \code{counterexample\_c2\_pos\_cov\_n11\_eq}, \code{counterexample\_c2\_pos\_cov\_n11}, \code{counterexample\_c4\_global\_good\_key\_hqc128\_tight}, \code{counterexample\_c4\_global\_good\_key\_hqc128} \\
 \bottomrule
 \end{tabular}
 \end{table}
 
+\FloatBarrier
 \paragraph{Benign Kernel Resource-Limit Transparency.}
 In strict compliance with audit transparency, we inventory every \code{set\_option} directive in the repository. None weakens soundness, disables any linter, or relaxes type-checking; all solely adjust kernel recursion/step ceilings for pure big-integer \code{decide} reductions:
 \begin{itemize}[leftmargin=*,nosep,topsep=3pt]
-  \item \code{CertData128/192/256.lean}: file-level \code{maxRecDepth 8192} and \code{exponentiation.threshold 16384} (for 640-degree binomial and dyadic power reductions), plus four localized \code{maxHeartbeats 2000000} overrides on the four batched $\Psi_\tau$ checkers (\code{psiBatch\_worst}, \code{psiBatch\_mds} in \code{CertData192} and \code{CertData256}, which evaluate 25 and 26~buckets of degree-$640$ weighted Horner polynomials inside the pure kernel).
-  \item \code{RingBasic.lean} ($3\times$ \code{maxRecDepth 2048} on \code{rn\_hqc128/192/256\_lt}), \code{RingMoments.lean} ($3\times$ \code{maxRecDepth 4096} on \code{check\_cov\_128/192/256}), and \code{AdversarialAndBridge.lean} ($1\times$ \code{maxRecDepth 2048} on \code{check\_c4\_hqc128\_112}).
+  \item \code{CertData128\slsh 192\slsh 256.lean}: file-level \code{maxRecDepth 8192} and \code{exponentiation.threshold 16384} (for 640-degree binomial and dyadic power reductions), plus four localized \code{maxHeartbeats 2000000} overrides on the four batched $\Psi_\tau$ checkers (\code{psiBatch\_worst}, \code{psiBatch\_mds} in \code{CertData192} and \code{CertData256}, which evaluate 25 and 26~buckets of degree-$640$ weighted Horner polynomials inside the pure kernel).
+  \item \code{RingBasic.lean} (three \code{maxRecDepth 2048} checks on \code{rn\_hqc128\slsh 192\slsh 256\_lt}), \code{RingMoments.lean} (three \code{maxRecDepth 4096} checks on \code{check\_cov\_128\slsh 192\slsh 256}), and \code{AdversarialAndBridge.lean} (one \code{maxRecDepth 2048} check on \code{check\_c4\_hqc128\_112}).
 \end{itemize}
 
-\paragraph{Independent 7-Angle Adversarial Audit and Post-Audit Upgrades.}
-Prior to finalizing this manuscript, the complete repository was subjected to an independent 7-angle hostile specification audit cross-checking Layer~1 authenticity, Layer~2 soundness (including independent Python \code{Fraction} re-evaluation of every \DyadQ{} bound, every Hoeffding--Ehrenfest tail certificate, every Robbins ratio, and zero-gap Abel coverage), Layer~3 scope honesty, \code{\#print axioms} across 64~declarations, and build hygiene. The audit confirmed 100\% mathematical soundness with zero defects, while surfacing two valuable specification-fidelity catches that were immediately implemented and verified:
+\paragraph{Independent Specification Audit and Refinements.}
+Prior to finalizing the \code{v1.0.0} release, the complete repository underwent an independent specification audit cross-checking Layer~1 authenticity, Layer~2 soundness (including independent Python \code{Fraction} re-evaluation of every \DyadQ{} bound, every Hoeffding--Ehrenfest tail certificate, every Robbins ratio, and zero-gap Abel coverage), Layer~3 scope boundaries, \code{\#print axioms} across 64~declarations, and build hygiene. The audit confirmed 100\% mathematical soundness with zero defects, while identifying two specification-fidelity refinements that were immediately implemented and verified:
 \begin{enumerate}[leftmargin=*,nosep,topsep=3pt]
-  \item \textbf{Audit Catch~1 (Explicit Computable NIST Stride-128 Block Layout):} Initially, \code{rmBlockEquiv : Fin m $\times$ RM7Domain $\simeq$ Fin (128 * m)} in \code{RobbinsTilt.lean} was defined noncomputably via \code{Fintype.equivFinOfCardEq}. While completely harmless for Layer~1 (polymorphic over arbitrary block slices) and Layer~2 ($S_n$-invariant), Layer~3's raw cyclic-ring bridge \emph{is} sensitive to within-block stride-128 placement (Remark~\ref{rem:c4-stride}). We replaced \code{rmBlockEquiv} with the explicit computable little-endian binary equivalence \code{rm7DomainEquiv} and stride-128 duplication map \code{rmBlockEquiv} matching~\eqref{eq:stride128} bit-for-bit, making \code{hqcBlkCoord} and \code{hqcBlkSlice} computable and proving the explicit stride identity \code{hqcBlkCoord\_stride128}.
-  \item \textbf{Audit Catch~2 (Exact Rational \texttt{C2} Equality and Tighter \texttt{C4} Exponent):} In \code{AdversarialAndBridge.lean}, we strengthened Barrier~\texttt{C2} by exposing \code{counterexample\_c2\_pos\_cov\_n11\_eq} proving the exact rational equality $\Cov(e'_i, e'_j) = 2020919 / 49825153125$ (with $> 0$ as a 1-line corollary), and sharpened Barrier~\texttt{C4} via \code{counterexample\_c4\_global\_good\_key\_hqc128\_tight} proving $\Pr[\lambda_{128}(x) \ge 20] > 2^{-112}$ (with $> 2^{-128}$ as a 1-line corollary).
+  \item \textbf{Specification Refinement~1 (Explicit Computable NIST Stride-128 Block Layout):} Initially, \code{rmBlockEquiv : Fin m $\times$ RM7Domain $\simeq$ Fin (128 * m)} in \code{RobbinsTilt.lean} was defined noncomputably via \code{Fintype.equivFinOfCardEq}. While completely harmless for Layer~1 (polymorphic over arbitrary block slices) and Layer~2 ($S_n$-invariant), Layer~3's raw cyclic-ring bridge \emph{is} sensitive to within-block stride-128 placement (Remark~\ref{rem:c4-stride}). We replaced \code{rmBlockEquiv} with the explicit computable little-endian binary equivalence \code{rm7DomainEquiv} and stride-128 duplication map \code{rmBlockEquiv} matching~\eqref{eq:stride128} bit-for-bit, making \code{hqcBlkCoord} and \code{hqcBlkSlice} computable and proving the explicit stride identity \code{hqcBlkCoord\_stride128}.
+  \item \textbf{Specification Refinement~2 (Exact Rational \texttt{C2} Equality and Tighter \texttt{C4} Exponent):} In \code{AdversarialAndBridge.lean}, we strengthened Barrier~\texttt{C2} by exposing \code{counterexample\_c2\_pos\_cov\_n11\_eq} proving the exact rational equality $\Cov(e'_i, e'_j) = 2020919 / 49825153125$ (with $> 0$ as a 1-line corollary), and sharpened Barrier~\texttt{C4} via \code{counterexample\_c4\_global\_good\_key\_hqc128\_tight} proving $\Pr[\lambda_{128}(x) \ge 20] > 2^{-112}$ (with $> 2^{-128}$ as a 1-line corollary).
 \end{enumerate}
 
 \subsection{Acknowledgments, Provenance, and Reproducibility}
 \label{subsec:provenance}
 
 \paragraph{AI-Collaboration Provenance.}
-This research program, mathematical architecture, formalization design, and manuscript were directed and authored by Jonas Hertner with extensive AI-assisted collaboration for mathematical red-teaming, Python exact-rational and dyadic witness synthesis, Lean~4 proof engineering, independent adversarial specification auditing, and manuscript drafting. Every mathematical theorem in this paper is backed either by machine-checked pure-kernel Lean~4.36.0 proofs verified under \code{warningAsError = true} with strictly standard axioms \code{[propext, Classical.choice, Quot.sound]}, or by reproducible zero-dependency Python~3.14 exact-rational (\code{fractions.Fraction}) verification scripts (for the \texttt{C1}/\texttt{C5}/\texttt{C6} checks and independent cross-audit).
+This research program, mathematical architecture, formalization design, and manuscript were directed and authored by Jonas Hertner with extensive AI-assisted collaboration for mathematical counterexample analysis, Python exact-rational and dyadic witness synthesis, Lean~4 proof engineering, independent specification auditing, and manuscript drafting. Every mathematical theorem in this paper is backed either by machine-checked pure-kernel Lean~4.36.0 proofs verified under \code{warningAsError = true} with strictly standard axioms \code{[propext, Classical.choice, Quot.sound]}, or by reproducible zero-dependency Python~3.14 exact-rational (\code{fractions.Fraction}) verification scripts (for the \texttt{C1}/\texttt{C5}/\texttt{C6} checks and independent cross-audit).
 
 \paragraph{Reproducibility.}
-The complete standalone Lean~4.36.0 codebase (\code{hqc-dfr-lean}, \texttt{12,675}~LOC across 15~modules) and exact-rational verification scripts (\code{verify\_params\_and\_exact\_moments.py}, \code{verify\_small\_n\_adversarial.py}, \code{verify\_dyadcert\_hqc\_dfr.py}) are self-contained and targeted for open archival release. From the repository root, full clean from-scratch pure-kernel verification and axiom inspection reproduce via:
+The complete standalone Lean~4.36.0 codebase (\code{hqc-dfr-lean}, \texttt{12,675}~LOC across 15~modules) and exact-rational verification scripts (\code{scripts/verify\_params\_and\_exact\_moments.py}, \code{scripts/verify\_small\_n\_adversarial.py}, \code{scripts/verify\_dyadcert\_hqc\_dfr.py}) are publicly archived at \url{https://github.com/jonashertner/hqc-dfr-lean} (release \code{v1.0.0}). From the repository root, full clean from-scratch pure-kernel verification and axiom inspection reproduce via:
 \begin{quote}
 \footnotesize\ttfamily
 rm -rf .lake/build \&\& lake build\\
-lake env lean {-}{-}stdin {<}{<}{<} \textquotesingle module; public import HqcDfr; \textbackslash\\
-\hspace*{1.5em}\#print axioms HqcDfr.hqc128\_dfr\_lt\_two\_pow\_neg128\textquotesingle
+lake env lean {-}{-}stdin {<}{<}\textquotesingle EOF\textquotesingle\\
+import HqcDfr\\
+\#print axioms HqcDfr.hqc128\_dfr\_lt\_two\_pow\_neg128\\
+EOF
 \end{quote}
 with zero external solvers, zero floating-point arithmetic, and zero \code{native\_decide}.
 
@@ -925,7 +929,7 @@ Efficient Encryption from Random Quasi-Cyclic Codes.
 
 \bibitem{HQC2025Spec}
 C.~Aguilar~Melchor, N.~Aragon, S.~Bettaieb, L.~Bidoux, O.~Blazy, J.~Bos, J.-C.~Deneuville, A.~Dion, P.~Gaborit, J.~Lacan, E.~Persichetti, J.-M.~Robert, P.~V\'eron, and G.~Z\'emor.
-HQC: Hamming Quasi-Cyclic Specification (Round~4 / Version~5.0).
+HQC: Hamming Quasi-Cyclic Specification (Round~4 / Version~5.0, August~2025).
 NIST Post-Quantum Cryptography Standardization Submission, 2025.
 \url{https://pqc-hqc.org/}.
 
@@ -957,7 +961,8 @@ In \emph{Proc.\ 26th International Conference on the Theory and Application of C
 \bibitem{DyadCert2026}
 J.~Hertner.
 DyadCert: Zero-Trust Pure-Kernel Certification of Nonlinear Control, Neural-Network Robustness, Exact Mixed-Integer Optimization, and High-Precision Encrypted Computing in Lean~4.
-Manuscript, December~2026.
+Manuscript and Lean~4.36.0 artifact (release \code{v1.0.0}), December~2026.
+\url{https://github.com/jonashertner/dyadcert-safety-lean}.
 
 \bibitem{Hoeffding1963}
 W.~Hoeffding.
@@ -987,7 +992,7 @@ Federal Information Processing Standards Publication FIPS~203, August~2024.
 \bibitem{NISTIR8545}
 National Institute of Standards and Technology (NIST).
 Status Report on the Fourth Round of the NIST Post-Quantum Cryptography Standardization Process.
-NIST Interagency Report NIST~IR~8545, March~2025.
+NIST Interagency Report (NIST~IR)~8545, March~2025.
 
 \bibitem{Robbins1955}
 H.~Robbins.
