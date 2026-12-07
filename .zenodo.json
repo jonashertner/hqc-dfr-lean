@@ -1,0 +1,31 @@
+{
+  "upload_type": "software",
+  "access_right": "open",
+  "title": "hqc-dfr-lean (v1.0.3): Pure-Kernel Lean 4.36.0 Formalization of NIST Round-4 HQC-128/192/256 Decryption Failure Rates and Companion Manuscript",
+  "creators": [
+    {
+      "name": "Hertner, Jonas",
+      "affiliation": "Independent researcher, Zurich, Switzerland"
+    }
+  ],
+  "description": "Pure-kernel Lean 4.36.0 formalization of NIST Round-4 HQC-128, HQC-192, and HQC-256 decryption failure rates (15 Lean modules, 12,675 LOC all <= 1,498 LOC, 5,932 build jobs, 194.62 s clean build, zero sorry/axiom/native_decide/float, strictly [propext, Classical.choice, Quot.sound]), zero-dependency exact-rational Python 3.14 verification scripts, and camera-ready 26-page manuscript enforcing a strict three-layer scope boundary (Layer 1 unconditional raw-cyclic moments/Radon-Nikodym, Layer 2 unconditional pure-kernel S_n-correlated bounds clearing < 2^{-128/-192/-256}, Layer 3 Lean-proved obstructions C2/C3/C4 and isolated stride-128 CSR bridge). Code license: Apache-2.0; manuscript license: CC BY 4.0.",
+  "license": "Apache-2.0",
+  "keywords": [
+    "HQC",
+    "NIST IR 8545",
+    "post-quantum cryptography",
+    "decryption failure rate",
+    "code-based KEM",
+    "Lean 4 formalization",
+    "Hoeffding-Ehrenfest supermartingale",
+    "dyadic interval arithmetic",
+    "structural obstructions"
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "https://github.com/jonashertner/hqc-dfr-lean",
+      "relation": "isSupplementTo",
+      "scheme": "url"
+    }
+  ]
+}

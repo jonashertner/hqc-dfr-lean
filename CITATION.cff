@@ -1,0 +1,23 @@
+cff-version: 1.2.0
+message: "If you use this software or companion manuscript, please cite it as below."
+type: software
+title: "Formal Verification of NIST HQC Decryption Failure Rates in Lean 4: Unconditional Cyclic-Ring Moments, Pure-Kernel S_n-Correlated Bounds Without Independence Heuristics, and Structural Obstructions"
+version: "1.0.3"
+date-released: "2026-12-07"
+license: Apache-2.0
+repository-code: "https://github.com/jonashertner/hqc-dfr-lean"
+authors:
+  - family-names: "Hertner"
+    given-names: "Jonas"
+    affiliation: "Independent researcher, Zurich, Switzerland"
+    email: "jonashertner@pm.me"
+keywords:
+  - "HQC"
+  - "NIST IR 8545"
+  - "post-quantum cryptography"
+  - "decryption failure rate"
+  - "code-based KEM"
+  - "Lean 4 formalization"
+  - "Hoeffding-Ehrenfest supermartingale"
+  - "dyadic interval arithmetic"
+  - "structural obstructions"
